@@ -1,0 +1,19 @@
+# Build copies of notebooks pushed to Kaggle (source of truth: src/)
+kaggle/*/*.ipynb
+
+# Local runs and downloaded outputs
+work/
+outputs/
+runs/
+*.pt
+
+# Python / OS
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# Credentials
+kaggle.json
+access_token
