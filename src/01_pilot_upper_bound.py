@@ -19,7 +19,7 @@
 # ---------------- AYARLAR ----------------
 RUN_PILOT = True       # büyük modelleri doğrulama kümesinde çalıştır
 PILOT_N = 800          # hızlı bir bakış için 100 yapabilirsin
-RUN_BASELINE = False   # True: %100 elle etiketle YOLO eğitimi (2-3 saat)
+RUN_BASELINE = True    # True: %100 elle etiketle YOLO eğitimi (2-3 saat)
 EPOCHS = 50
 YOLO_WEIGHTS = "yolo11n.pt"
 
