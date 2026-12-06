@@ -31,7 +31,7 @@ Elimde 3 defter var. Hepsi Kaggle'da, sırayla çalışacak. Bilgisayarıma hiç
 1. [kaggle.com/code](https://www.kaggle.com/code) → **+ New Notebook**.
 2. Üst menü **File → Import Notebook** → `notebooks/01_pilot_upper_bound.ipynb` dosyasını seç → **Import**.
 3. Sağ panel **Session options**:
-   - **Accelerator:** `GPU T4 x2` (yoksa `GPU P100`)
+   - **Accelerator:** `GPU T4 x2`
    - **Internet:** `On`
 4. Üstte **Run All**.
 5. Bekle. Bittiğinde şunlara bak:

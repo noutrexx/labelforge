@@ -7,7 +7,7 @@
 # 2. Grounding DINO ve OWLv2'yi 800 görüntülük doğrulama kümesinde çalıştırır (pilot): sınıf bazında AP, en iyi eşik, ortak tespit oranları, örnek görüntüler.
 # 3. İstenirse YOLO nano'yu %100 elle etiketle eğitir (üst sınır) ve test kümesinde değerlendirir.
 #
-# **Kaggle ayarları (sağ panel):** Accelerator = **GPU T4 x2** veya **P100**, Internet = **On**.
+# **Kaggle ayarları (sağ panel):** Accelerator = **GPU T4 x2**, Internet = **On**.
 #
 # **Nasıl çalıştırılır:**
 # - İlk sefer: aşağıdaki ayarlarla **Run All** (~30–40 dk).
