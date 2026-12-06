@@ -36,6 +36,19 @@ Pascal VOC 2007+2012 `trainval` forms the training pool; VOC2007 `test` is the h
 
 **Metrics.** VOC-style AP@0.5 (difficult objects ignored) for annotators and label sets; detector mAP@0.5 and mAP@0.5:0.95 on the test set; for consensus labels, the share of incorrect labels removed and of correct labels retained.
 
+## Results so far
+
+**Annotator suitability** (800 val images, [`results/01_pilot`](results/01_pilot)):
+
+| Annotator | mAP@0.5 | Threshold | Precision | Recall | F1 | ms / image (T4) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Grounding DINO | 0.818 | 0.45 | 0.78 | 0.80 | 0.79 | 511 |
+| OWLv2 | 0.865 | 0.20 | 0.58 | 0.70 | 0.63 | 416 |
+
+Both annotators rank VOC objects well, but a single global threshold fails on individual classes: OWLv2 never scores `person` above 0.32 (recall 0.28 at its threshold despite 0.84 AP), and Grounding DINO keeps only 18 of 193 `dining table` boxes. This motivates the per-class thresholds of Q2.
+
+**Consensus labels** (15,751 train images, [`results/02_labeling`](results/02_labeling)): agreement between the annotators removes 70 % of Grounding DINO's and 86 % of OWLv2's incorrect boxes, while retaining 63 % of correct boxes (precision 0.90, recall 0.58, F1 0.71).
+
 ## Phase 1 experiments
 
 | Run | Training labels | Question |
