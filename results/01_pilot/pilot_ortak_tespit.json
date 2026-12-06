@@ -1,0 +1,13 @@
+{
+ "gdino_yanlis": 428,
+ "owlv2_yanlis": 973,
+ "ortak_yanlis": 144,
+ "elenen_yanlis_orani_gdinoya_gore": 0.664,
+ "elenen_yanlis_orani_owlv2ye_gore": 0.852,
+ "korunan_dogru_orani": 0.63,
+ "ortak_precision_recall_f1": [
+  0.887,
+  0.581,
+  0.702
+ ]
+}
