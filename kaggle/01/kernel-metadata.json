@@ -1,0 +1,14 @@
+{
+  "id": "noutrex/voc-01-pilot-ve-ust-sinir",
+  "title": "VOC 01 Pilot ve Ust Sinir",
+  "code_file": "01_pilot_upper_bound.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": []
+}

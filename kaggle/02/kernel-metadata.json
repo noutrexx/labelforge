@@ -1,0 +1,14 @@
+{
+  "id": "noutrex/voc-02-etiketleme",
+  "title": "VOC 02 Etiketleme",
+  "code_file": "02_pseudo_labeling.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": []
+}
