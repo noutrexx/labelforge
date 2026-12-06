@@ -1,0 +1,83 @@
+# labelforge
+
+Measuring how the quality of automatically generated annotations affects the accuracy of a lightweight object detector.
+
+Open-vocabulary detectors such as Grounding DINO and OWLv2 can annotate images from class names alone, but they are too slow for real-time use. This project uses them as annotator models to pseudo-label Pascal VOC and trains a YOLO11n target detector on the result. The pipeline itself is established; the contribution is a controlled study of the annotation decisions behind it:
+
+| ID | Research question |
+| --- | --- |
+| Q1 | How does the annotator's confidence threshold trade label precision against recall, and how does that propagate to detector mAP? |
+| Q2 | Do per-class thresholds outperform a single global threshold? |
+| Q3 | Does keeping only the boxes both annotators agree on remove more incorrect labels than correct ones? |
+| Q4 | How much accuracy does replacing 5 / 10 / 25 % of the pseudo-labels with human annotations recover? |
+
+## Models
+
+| Role | Model |
+| --- | --- |
+| Annotator | [Grounding DINO (Swin-T)](https://huggingface.co/IDEA-Research/grounding-dino-tiny) |
+| Annotator | [OWLv2 (base, patch16, ensemble)](https://huggingface.co/google/owlv2-base-patch16-ensemble) |
+| Target detector | [YOLO11n](https://docs.ultralytics.com/models/yolo11/) |
+
+## Data and protocol
+
+Pascal VOC 2007+2012 `trainval` forms the training pool; VOC2007 `test` is the held-out test set.
+
+| Split | Content | Used for |
+| --- | --- | --- |
+| train | pool minus validation (~15.7k images) | detector training; manual subsets are drawn from here |
+| val | 800 random pool images | annotator suitability check, prompt and threshold selection |
+| test | VOC2007 test (4,952 images) | final evaluation only, never used for any decision |
+
+- Test images are checked against the training pool by MD5 hash.
+- Manual subsets are image-level, seeded, nested (5 % ⊂ 10 % ⊂ 25 %) and contain at least 20 images per class.
+- Every detector run uses identical images, initial weights, seed and hyper-parameters; only the labels change.
+- The last-epoch checkpoint is evaluated, so no ground truth is used for model selection.
+
+**Metrics.** VOC-style AP@0.5 (difficult objects ignored) for annotators and label sets; detector mAP@0.5 and mAP@0.5:0.95 on the test set; for consensus labels, the share of incorrect labels removed and of correct labels retained.
+
+## Phase 1 experiments
+
+| Run | Training labels | Question |
+| --- | --- | --- |
+| `ust_sinir` | 100 % human annotations | upper bound |
+| `gdino` | Grounding DINO, threshold tuned on val | Q1 |
+| `owlv2` | OWLv2, threshold tuned on val | Q1 |
+| `ortak` | boxes both annotators agree on (IoU ≥ 0.5) | Q3 |
+| `karisik_p10` | best pseudo-labels + 10 % human annotations | Q4 |
+| `sadece_p10` | the same 10 % human annotations only | Q4 control |
+
+Phase 2 (per-class thresholds, 5 / 25 % subsets, Weighted Boxes Fusion, seed repeats) is scheduled based on Phase 1 results.
+
+## Repository layout
+
+```
+src/                 notebook sources (percent format); common.py is shared by all notebooks
+notebooks/           built notebooks
+kaggle/<nn>/         Kaggle kernel metadata (GPU, internet, chained inputs)
+tools/               build script
+docs/GUIDE_TR.md     step-by-step run guide (Turkish)
+```
+
+## Running
+
+All compute runs on Kaggle (T4 GPU). Edit `src/`, then rebuild and push:
+
+```bash
+node tools/build_notebooks.js
+kaggle kernels push -p kaggle/01     # annotator pilot + upper bound
+kaggle kernels push -p kaggle/02     # pseudo-label the full pool
+kaggle kernels push -p kaggle/03     # Phase 1 detector runs
+kaggle kernels status noutrex/voc-01-pilot-ve-ust-sinir
+kaggle kernels output noutrex/voc-01-pilot-ve-ust-sinir -p outputs/01
+```
+
+`kaggle/03` receives the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
+
+## References
+
+1. Liu et al., *Grounding DINO*, arXiv:2303.05499, 2023.
+2. Minderer et al., *Scaling Open-Vocabulary Object Detection*, NeurIPS 2023.
+3. Everingham et al., *The Pascal Visual Object Classes (VOC) Challenge*, IJCV 2010.
+4. Solovyev et al., *Weighted Boxes Fusion*, Image and Vision Computing, 2021.
+5. Hinton et al., *Distilling the Knowledge in a Neural Network*, arXiv:1503.02531, 2015.
