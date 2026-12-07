@@ -57,14 +57,20 @@ Both annotators rank VOC objects well, but a single global threshold fails on in
 
 **Detector trained on pseudo-labels** (YOLO11n, 50 epochs, VOC2007 test, [`results/03_phase1`](results/03_phase1)):
 
-| Run | Label precision | Label recall | Test mAP@0.5 | Test mAP@0.5:0.95 | % of upper bound |
-| --- | --- | --- | --- | --- | --- |
-| `ust_sinir` (human labels) | 1.00 | 1.00 | 0.819 | 0.621 | 100 |
-| `owlv2` | 0.60 | 0.69 | **0.754** | 0.563 | **92.1** |
-| `gdino` | 0.79 | 0.80 | 0.731 | 0.547 | 89.3 |
-| `ortak` (consensus) | 0.90 | 0.58 | 0.730 | 0.539 | 89.1 |
+| Run | Train images | Label precision | Label recall | Test mAP@0.5 | Test mAP@0.5:0.95 | % of upper bound |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ust_sinir` (human labels) | 15,751 | 1.00 | 1.00 | 0.819 | 0.621 | 100 |
+| `karisik_p10` (OWLv2 + 10 % human) | 15,751 | 0.64 | 0.73 | **0.771** | **0.576** | **94.2** |
+| `owlv2` | 15,751 | 0.60 | 0.69 | 0.754 | 0.563 | 92.1 |
+| `gdino` | 15,751 | 0.79 | 0.80 | 0.731 | 0.547 | 89.3 |
+| `ortak` (consensus) | 15,751 | 0.90 | 0.58 | 0.730 | 0.539 | 89.1 |
+| `sadece_p10` (10 % human only) | 1,575 | 1.00 | 1.00 | 0.717 | 0.512 | 87.6 |
+
+![Phase 1 test mAP@0.5](results/03_phase1/asama1_sonuclar.png)
 
 Without any human annotation the detector recovers ~90 % of the supervised result. Label F1 does not predict detector accuracy: OWLv2 has the noisiest labels yet the best detector, and the high-precision consensus set is not better than either source. The remaining gap is concentrated in the classes the pilot flagged — Grounding DINO labels drop `dining table` to 0.10 AP and `boat` to 0.46, OWLv2 labels drop `person` to 0.53 — while most other classes stay within a few points of the upper bound.
+
+Replacing 10 % of the OWLv2 labels with human annotations (Q4) raises test mAP@0.5 from 0.754 to 0.771, closing 27 % of the gap to the upper bound; most of the gain comes from `person` (0.53 → 0.70). Those 1,575 human-labelled images alone reach only 0.717, below every pseudo-label run, so the full pseudo-labelled pool contributes more than the human subset on its own.
 
 ## Phase 1 experiments
 
