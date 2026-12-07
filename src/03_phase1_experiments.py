@@ -21,8 +21,8 @@
 
 # %%
 # ---------------- AYARLAR ----------------
-EXPERIMENTS = ["gdino", "owlv2", "ortak"]   # sonraki çalıştırma: ["karisik_p10", "sadece_p10"]
-AUTO_SOURCE = "gdino"   # karisik_p10 için: gdino / owlv2 / ortak deneylerinden test mAP'si en yüksek olan
+EXPERIMENTS = ["karisik_p10", "sadece_p10"]   # ilk çalıştırma: ["gdino", "owlv2", "ortak"]
+AUTO_SOURCE = "owlv2"   # karisik_p10 için doğrulama mAP'si en yüksek otomatik etiket (gdino 0.753, owlv2 0.773, ortak 0.733); test kümesi seçimde kullanılmaz
 EPOCHS = 50
 YOLO_WEIGHTS = "yolo11n.pt"
 
