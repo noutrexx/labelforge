@@ -55,6 +55,17 @@ Both annotators rank VOC objects well, but a single global threshold fails on in
 
 ![Label precision and recall versus confidence threshold](results/02_labeling/etiket_kalitesi.png)
 
+**Detector trained on pseudo-labels** (YOLO11n, 50 epochs, VOC2007 test, [`results/03_phase1`](results/03_phase1)):
+
+| Run | Label precision | Label recall | Test mAP@0.5 | Test mAP@0.5:0.95 | % of upper bound |
+| --- | --- | --- | --- | --- | --- |
+| `ust_sinir` (human labels) | 1.00 | 1.00 | 0.819 | 0.621 | 100 |
+| `owlv2` | 0.60 | 0.69 | **0.754** | 0.563 | **92.1** |
+| `gdino` | 0.79 | 0.80 | 0.731 | 0.547 | 89.3 |
+| `ortak` (consensus) | 0.90 | 0.58 | 0.730 | 0.539 | 89.1 |
+
+Without any human annotation the detector recovers ~90 % of the supervised result. Label F1 does not predict detector accuracy: OWLv2 has the noisiest labels yet the best detector, and the high-precision consensus set is not better than either source. The remaining gap is concentrated in the classes the pilot flagged — Grounding DINO labels drop `dining table` to 0.10 AP and `boat` to 0.46, OWLv2 labels drop `person` to 0.53 — while most other classes stay within a few points of the upper bound.
+
 ## Phase 1 experiments
 
 | Run | Training labels | Question |
