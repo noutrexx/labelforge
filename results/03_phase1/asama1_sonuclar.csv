@@ -1,0 +1,4 @@
+deney,egitim_goruntu,etiket_precision,etiket_recall,test_mAP50,test_mAP50_95,ust_sinirin_yuzdesi
+gdino,15751,0.786,0.803,0.7311,0.5468,
+owlv2,15751,0.604,0.693,0.754,0.5626,
+ortak,15751,0.899,0.581,0.7296,0.5387,
