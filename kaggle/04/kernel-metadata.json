@@ -1,0 +1,14 @@
+{
+  "id": "noutrex/voc-04-hata-deneyi",
+  "title": "VOC 04 Hata Deneyi",
+  "code_file": "04_label_noise.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "kernel_sources": ["noutrex/voc-02-etiketleme", "noutrex/voc-01-pilot-ve-ust-sinir"],
+  "competition_sources": []
+}

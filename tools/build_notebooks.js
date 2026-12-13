@@ -12,6 +12,7 @@ const TARGETS = {
   '01_pilot_upper_bound': '01',
   '02_pseudo_labeling': '02',
   '03_phase1_experiments': '03',
+  '04_label_noise': '04',
 };
 
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
