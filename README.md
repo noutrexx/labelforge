@@ -72,6 +72,23 @@ Without any human annotation the detector recovers ~90 % of the supervised resul
 
 Replacing 10 % of the OWLv2 labels with human annotations (Q4) raises test mAP@0.5 from 0.754 to 0.771, closing 27 % of the gap to the upper bound; most of the gain comes from `person` (0.53 → 0.70). Those 1,575 human-labelled images alone reach only 0.717, below every pseudo-label run, so the full pseudo-labelled pool contributes more than the human subset on its own.
 
+**Phase 2** ([`results/03_phase2`](results/03_phase2)):
+
+| Run | Train images | Label precision | Label recall | Test mAP@0.5 | Test mAP@0.5:0.95 | % of upper bound |
+| --- | --- | --- | --- | --- | --- | --- |
+| `karisik_p25` (OWLv2 + 25 % human) | 15,751 | 0.70 | 0.77 | **0.786** | **0.589** | **96.0** |
+| `sadece_p25` (25 % human only) | 3,938 | 1.00 | 1.00 | 0.771 | 0.566 | 94.2 |
+| `karisik_p5` (OWLv2 + 5 % human) | 15,751 | 0.62 | 0.71 | 0.763 | 0.570 | 93.2 |
+| `owlv2_sinif` (per-class thresholds) | 15,751 | 0.83 | 0.74 | 0.762 | 0.562 | 93.1 |
+| `gdino_sinif` (per-class thresholds) | 15,751 | 0.80 | 0.77 | 0.737 | 0.547 | 90.0 |
+| `sadece_p5` (5 % human only) | 788 | 1.00 | 1.00 | 0.690 | 0.485 | 84.3 |
+
+![Phase 2 test mAP@0.5](results/03_phase2/asama2_sonuclar.png)
+
+Per-class thresholds (Q2) help only slightly: +0.8 points for OWLv2 and +0.5 for Grounding DINO. For OWLv2 they raise label precision from 0.60 to 0.83 and recall from 0.69 to 0.74, yet the detector gains less than one point, which again shows that label quality and detector accuracy are only loosely coupled.
+
+Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upper bound at 5 / 10 / 25 %. Combining them with the pseudo-labelled pool always beats the human subset alone, but the margin shrinks as the human share grows: +7.2 points at 5 %, +5.5 at 10 %, +1.4 at 25 %. Pseudo-labels are therefore most valuable when the annotation budget is small.
+
 ## Experiments
 
 | Run | Training labels | Question |

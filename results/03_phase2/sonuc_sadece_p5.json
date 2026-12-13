@@ -1,0 +1,44 @@
+{
+ "deney": "sadece_p5",
+ "test_mAP50": 0.6904,
+ "test_mAP50_95": 0.4846,
+ "sinif_AP50": {
+  "aeroplane": 0.7604,
+  "bicycle": 0.7589,
+  "bird": 0.6725,
+  "boat": 0.4944,
+  "bottle": 0.55,
+  "bus": 0.8053,
+  "car": 0.8781,
+  "cat": 0.7635,
+  "chair": 0.5342,
+  "cow": 0.7127,
+  "diningtable": 0.5547,
+  "dog": 0.7219,
+  "horse": 0.8504,
+  "motorbike": 0.7476,
+  "person": 0.8522,
+  "pottedplant": 0.3686,
+  "sheep": 0.7355,
+  "sofa": 0.6321,
+  "train": 0.7506,
+  "tvmonitor": 0.6643
+ },
+ "hiz_ms": {
+  "preprocess": 0.6279123675332272,
+  "inference": 3.7509648229016674,
+  "loss": 0.0005696900274142094,
+  "postprocess": 0.47951104341671763
+ },
+ "egitim_goruntu": 788,
+ "egitim_kutu": 2027,
+ "etiket_kalitesi": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "esikler": {
+  "gdino": 0.45,
+  "owlv2": 0.2
+ }
+}
