@@ -1,0 +1,6 @@
+deney,egitim_goruntu,etiket_precision,etiket_recall,test_mAP50,test_mAP50_95,ust_sinirin_yuzdesi
+eksik_25,15751.0,1.0,0.75,0.7853,0.5809,95.9
+eksik_50,15751.0,1.0,0.5,0.7285,0.5227,89.0
+ust_sinir,,1.0,1.0,0.8185,0.6206,100.0
+yanlis_25,15751.0,0.8,1.0,0.8074,0.6136,98.6
+yanlis_50,15751.0,0.667,1.0,0.7984,0.609,97.5

@@ -89,6 +89,16 @@ Replacing 10 % of the OWLv2 labels with human annotations (Q4) raises test mAP@0
 
 The label-noise study (`kaggle/04`) tests the Phase 1 observation that the detector tolerates false positives better than missing boxes. Injected false positives are OWLv2's most confident unmatched predictions on the training pool, so the noise matches what an annotator model actually produces. For reference, OWLv2 pseudo-labels miss ~31 % of objects and add false positives equal to ~46 % of the true box count.
 
+| Run | Label precision | Label recall | Test mAP@0.5 | % of upper bound |
+|---|---|---|---|---|
+| upper bound | 1.00 | 1.00 | 0.819 | 100.0 |
+| `yanlis_25` | 0.80 | 1.00 | 0.807 | 98.6 |
+| `yanlis_50` | 0.67 | 1.00 | 0.798 | 97.5 |
+| `eksik_25` | 1.00 | 0.75 | 0.785 | 95.9 |
+| `eksik_50` | 1.00 | 0.50 | 0.729 | 89.0 |
+
+Missing boxes cost three to four times more than the same share of false positives: removing half of the boxes drops mAP by 9 points, while adding as many false positives costs 2 points. This matches Phase 1, where the high-recall OWLv2 labels beat the cleaner consensus labels. Results are in `results/04_noise/`.
+
 ## Repository layout
 
 ```
