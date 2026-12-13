@@ -144,7 +144,7 @@ kaggle kernels status noutrex/voc-01-pilot-ve-ust-sinir
 kaggle kernels output noutrex/voc-01-pilot-ve-ust-sinir -p outputs/01
 ```
 
-`kaggle/03` and `kaggle/04` receive the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
+`kaggle/03` to `kaggle/06` receive the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
 
 ## References
 
