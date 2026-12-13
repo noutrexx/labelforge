@@ -1,0 +1,174 @@
+# %% [markdown]
+# ---
+# ## Etiket setleri
+# Eşikler 02 defterinin doğrulama kümesinde seçtiği değerlerdir; burada yeniden hesaplanıp karşılaştırılır.
+#
+# | Deney adı | Eğitim etiketleri |
+# |---|---|
+# | `ust_sinir` | %100 elle etiket |
+# | `gdino`, `owlv2` | otomatik etiket, tek (global) eşik |
+# | `gdino_sinif`, `owlv2_sinif` | otomatik etiket, sınıfa özel eşik |
+# | `ortak` | iki modelin ortak bulduğu kutular |
+# | `karisik_pN` | `AUTO_SOURCE` etiketleri + %N elle etiket (N = 5, 10, 25) |
+# | `sadece_pN` | yalnızca %N elle etiketli görüntüler |
+# | `eksik_N` | elle etiketlerin %N'i silinmiş |
+# | `yanlis_N` | elle etiketlere, kutu sayısının %N'i kadar OWLv2 yanlış kutusu eklenmiş |
+
+# %%
+GRID = np.round(np.arange(0.05, 0.96, 0.05), 2)
+
+
+def class_thresholds(ev, grid=GRID):
+    """Her sınıf için F1'i en yüksek yapan eşik (doğrulama kümesinde)."""
+    out = {}
+    for c, e in ev.items():
+        f1 = []
+        for t in grid:
+            tp, fp = counts_at(e["matched"], t)
+            p, r = tp / max(tp + fp, 1), tp / max(e["npos"], 1)
+            f1.append(2 * p * r / max(p + r, 1e-9))
+        out[c] = float(grid[int(np.argmax(f1))])
+    return out
+
+
+L, EV = {}, {}
+for n in ("gdino", "owlv2"):
+    f = find_input(f"etiket_{n}.json")
+    if f:
+        L[n] = load_preds(f)
+        EV[n] = evaluate(L[n], val)
+print("Bulunan etiket dosyaları:", list(L) or "yok (02 defterinin çıktısını Add Input ile ekle)")
+thr = {n: best_threshold(EV[n]) for n in L}
+prev_thr = find_input("esikler.json")
+if prev_thr:
+    old = json.loads(prev_thr.read_text())
+    assert old == {n: thr[n] for n in old}, "Eşikler 02 ile aynı değil"
+class_thr = {n: class_thresholds(EV[n]) for n in L}
+print("Eşikler:", thr)
+for n in class_thr:
+    print(n, "sınıf eşikleri:", {CLASSES[c]: t for c, t in class_thr[n].items()})
+
+
+def auto_labels(src, per_class=False):
+    if src == "ortak":
+        C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])
+        return {i: [(c, b) for c, s, b in C.get(i, [])] for i in train_ids}
+    t = (lambda c: class_thr[src][c]) if per_class else (lambda c: thr[src])
+    return {i: [(c, b) for c, s, b in L[src].get(i, []) if s >= t(c)] for i in train_ids}
+
+
+def drop_boxes(labels, frac, seed=SEED):
+    """Kutuların tam olarak %frac'ını rastgele siler (eksik etiket)."""
+    keys = [(i, j) for i in sorted(labels) for j in range(len(labels[i]))]
+    random.Random(seed).shuffle(keys)
+    drop = set(keys[:round(frac * len(keys))])
+    return {i: [x for j, x in enumerate(v) if (i, j) not in drop] for i, v in labels.items()}
+
+
+def false_boxes(preds, recs):
+    """Hiçbir gerçek nesneyle (aynı sınıf, IoU ≥ 0,5) eşleşmeyen tahminler, skora göre azalan sırada."""
+    out = []
+    for r in recs:
+        for c, s, b in preds.get(r["id"], []):
+            same = [o["b"] for o in r["objs"] if o["c"] == c]   # difficult da dahil: onların üstüne yanlış kutu koyma
+            if not same or iou(b, same).max() < 0.5:
+                out.append((s, r["id"], c, b))
+    out.sort(key=lambda d: -d[0])
+    return out
+
+
+def add_false_boxes(labels, frac, pool):
+    """Kutu sayısının %frac'ı kadar yanlış kutu ekler (yanlış etiket). En emin yanlışlar önce: gerçekçi hatalar."""
+    n = round(frac * sum(len(v) for v in labels.values()))
+    assert len(pool) >= n, f"Yanlış kutu havuzu yetmiyor: {len(pool)} < {n}"
+    out = {i: list(v) for i, v in labels.items()}
+    for _, i, c, b in pool[:n]:
+        out[i].append((c, b))
+    return out
+
+
+def _check_noise():
+    lab = {"a": [(0, [0, 0, 10, 10]), (1, [5, 5, 9, 9])], "b": [(0, [0, 0, 4, 4]), (2, [1, 1, 3, 3])]}
+    d = drop_boxes(lab, 0.5)
+    assert sum(map(len, d.values())) == 2 and set(d) == set(lab)
+    recs = [{"id": "a", "objs": [{"c": 0, "b": [0, 0, 10, 10], "d": 0}]}]
+    pool = false_boxes({"a": [(0, 0.9, [0, 0, 10, 10]), (0, 0.8, [50, 50, 60, 60]), (3, 0.7, [0, 0, 10, 10])]}, recs)
+    assert [(s, c) for s, _, c, _ in pool] == [(0.8, 0), (0.7, 3)]
+    added = add_false_boxes({"a": [(0, [0, 0, 10, 10])] * 4}, 0.5, pool)
+    assert len(added["a"]) == 6
+    ev = {0: {"matched": [(0.9, 1, None), (0.5, 0, None), (0.2, 1, None)], "npos": 2}}
+    assert class_thresholds(ev, np.array([0.1, 0.6, 0.9]))[0] == 0.1
+
+
+_check_noise()
+
+
+def build(name):
+    """Deney adına göre (eğitim görüntüleri, eğitim etiketleri, ek bilgi)."""
+    kind, _, arg = name.rpartition("_") if name[-1].isdigit() else (name, "", "")
+    if name == "ust_sinir":
+        return train, gt_labels(train), {}
+    if name in ("gdino", "owlv2", "ortak"):
+        return train, auto_labels(name), {}
+    if name in ("gdino_sinif", "owlv2_sinif"):
+        src = name.split("_")[0]
+        return train, auto_labels(src, per_class=True), {"sinif_esikleri": {CLASSES[c]: t for c, t in class_thr[src].items()}}
+    if kind == "karisik":   # karisik_p10
+        labels = auto_labels(AUTO_SOURCE)
+        labels.update(gt_labels([by_id[i] for i in manual[arg]]))   # elle etiketli görüntülerde gerçek etiket
+        return train, labels, {"otomatik_kaynak": AUTO_SOURCE}
+    if kind == "sadece":    # sadece_p10
+        recs = [by_id[i] for i in manual[arg]]
+        return recs, gt_labels(recs), {}
+    if kind == "eksik":     # eksik_25
+        return train, drop_boxes(gt_labels(train), int(arg) / 100), {}
+    if kind == "yanlis":    # yanlis_25
+        pool = false_boxes(L["owlv2"], train)
+        return train, add_false_boxes(gt_labels(train), int(arg) / 100, pool), {"yanlis_kaynak": "owlv2"}
+    raise ValueError(f"Bilinmeyen deney: {name}")
+
+
+def run(experiments):
+    for name in experiments:
+        if find_input(f"sonuc_{name}.json"):
+            print(name, "daha önce yapılmış, atlanıyor"); continue
+        recs, labels, info = build(name)
+        extra = {"egitim_goruntu": len(recs), "egitim_kutu": sum(len(v) for v in labels.values()),
+                 "etiket_kalitesi": label_quality(labels, recs), "esikler": thr, **info}
+        print(name, {k: v for k, v in extra.items() if k != "sinif_esikleri"})
+        yaml = write_yolo_dataset(name, recs, labels)
+        train_and_test(name, yaml, extra)
+        shutil.rmtree(YOLO_DIR / name, ignore_errors=True)
+
+
+def summary(csv_name, title):
+    """Bu çalıştırmanın ve girdi olarak eklenen önceki çalıştırmaların bütün sonuçları."""
+    import pandas as pd
+    import matplotlib.pyplot as plt
+    results = {}
+    for base in [INPUT, OUT]:   # bu oturumunki en son okunur, aynı adlıları ezer
+        if base.exists():
+            for f in base.rglob("sonuc_*.json"):
+                r = json.loads(f.read_text()); results[r["deney"]] = r
+    top = results.get("ust_sinir", {}).get("test_mAP50")
+    rows = []
+    for n in sorted(results):
+        r = results[n]; q = r.get("etiket_kalitesi", {})
+        rows.append({"deney": n, "egitim_goruntu": r.get("egitim_goruntu"),
+                     "etiket_precision": q.get("precision"), "etiket_recall": q.get("recall"),
+                     "test_mAP50": r["test_mAP50"], "test_mAP50_95": r["test_mAP50_95"],
+                     "ust_sinirin_yuzdesi": round(100 * r["test_mAP50"] / top, 1) if top else None})
+    tablo = pd.DataFrame(rows)
+    tablo.to_csv(OUT / csv_name, index=False)
+    print(tablo.to_string())
+    if len(tablo):
+        fig, ax = plt.subplots(figsize=(max(9, len(tablo) * 1.2), 4))
+        ax.bar(tablo.deney, tablo.test_mAP50, color="steelblue")
+        if top:
+            ax.axhline(top, color="gray", ls="--", label="üst sınır"); ax.legend()
+        for i, v in enumerate(tablo.test_mAP50):
+            ax.text(i, v + 0.01, f"{v:.3f}", ha="center")
+        ax.set_ylabel("test mAP@0.5"); ax.set_ylim(0, 1); ax.set_title(title)
+        plt.xticks(rotation=20); plt.tight_layout()
+        plt.savefig(OUT / csv_name.replace(".csv", ".png"), dpi=120); plt.show()
+    return tablo
