@@ -465,10 +465,10 @@ def write_yolo_dataset(name, train_recs, train_labels):
     return yaml
 
 
-def train_and_test(name, yaml, extra=None):
+def train_and_test(name, yaml, extra=None, seed=SEED):
     """YOLO'yu eğitir, son epoch ağırlıklarıyla (last.pt) test kümesinde değerlendirir, sonucu kaydeder."""
     from ultralytics import YOLO
-    YOLO(YOLO_WEIGHTS).train(data=str(yaml), epochs=EPOCHS, imgsz=640, batch=32, seed=SEED, deterministic=True,
+    YOLO(YOLO_WEIGHTS).train(data=str(yaml), epochs=EPOCHS, imgsz=640, batch=32, seed=seed, deterministic=True,
                              workers=4, device=0, project=str(OUT / "runs"), name=name, exist_ok=True, plots=True)
     last = OUT / "runs" / name / "weights" / "last.pt"
     m = YOLO(str(last)).val(data=str(yaml), split="test", batch=32, project=str(OUT / "runs"),

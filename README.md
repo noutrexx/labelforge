@@ -103,6 +103,7 @@ Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upp
 | `sadece_p5`, `sadece_p25` | the same human subsets only | Q4 control (Phase 2) |
 | `eksik_25`, `eksik_50` | human annotations with 25 / 50 % of boxes removed | label-noise study |
 | `yanlis_25`, `yanlis_50` | human annotations plus OWLv2 false positives equal to 25 / 50 % of the box count | label-noise study |
+| `<run>_s1`, `<run>_s2` | same labels as `<run>`, detector trained with seed 43 / 44 | seed repeats of `ust_sinir`, `owlv2`, `gdino`, `ortak`, `karisik_p10` |
 
 The label-noise study (`kaggle/04`) tests the Phase 1 observation that the detector tolerates false positives better than missing boxes. Injected false positives are OWLv2's most confident unmatched predictions on the training pool, so the noise matches what an annotator model actually produces. For reference, OWLv2 pseudo-labels miss ~31 % of objects and add false positives equal to ~46 % of the true box count.
 
@@ -137,6 +138,8 @@ kaggle kernels push -p kaggle/01     # annotator pilot + upper bound
 kaggle kernels push -p kaggle/02     # pseudo-label the full pool
 kaggle kernels push -p kaggle/03     # detector runs on pseudo-labels (Phase 1 and 2)
 kaggle kernels push -p kaggle/04     # label-noise study
+kaggle kernels push -p kaggle/05     # seed repeat 1
+kaggle kernels push -p kaggle/06     # seed repeat 2
 kaggle kernels status noutrex/voc-01-pilot-ve-ust-sinir
 kaggle kernels output noutrex/voc-01-pilot-ve-ust-sinir -p outputs/01
 ```

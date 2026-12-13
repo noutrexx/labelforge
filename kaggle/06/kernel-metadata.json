@@ -1,0 +1,17 @@
+{
+  "id": "noutrex/voc-06-tekrar-tohum-2",
+  "title": "VOC 06 Tekrar Tohum 2",
+  "code_file": "06_seed_repeat_2.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "kernel_sources": [
+    "noutrex/voc-02-etiketleme",
+    "noutrex/voc-01-pilot-ve-ust-sinir"
+  ],
+  "competition_sources": []
+}

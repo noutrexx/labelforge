@@ -13,6 +13,7 @@
 # | `sadece_pN` | yalnızca %N elle etiketli görüntüler |
 # | `eksik_N` | elle etiketlerin %N'i silinmiş |
 # | `yanlis_N` | elle etiketlere, kutu sayısının %N'i kadar OWLv2 yanlış kutusu eklenmiş |
+# | `<ad>_sK` | `<ad>` ile aynı etiketler, eğitim tohumu SEED + K (tekrar deneyi) |
 
 # %%
 GRID = np.round(np.arange(0.05, 0.96, 0.05), 2)
@@ -128,16 +129,27 @@ def build(name):
     raise ValueError(f"Bilinmeyen deney: {name}")
 
 
+def split_seed(name):
+    """`owlv2_s1` → ("owlv2", SEED + 1): aynı etiketler, farklı eğitim tohumu. Veri bölmesi değişmez."""
+    import re
+    m = re.fullmatch(r"(.+)_s(\d+)", name)
+    return (m[1], SEED + int(m[2])) if m else (name, SEED)
+
+
+assert split_seed("karisik_p10_s2") == ("karisik_p10", SEED + 2) and split_seed("eksik_25") == ("eksik_25", SEED)
+
+
 def run(experiments):
     for name in experiments:
         if find_input(f"sonuc_{name}.json"):
             print(name, "daha önce yapılmış, atlanıyor"); continue
-        recs, labels, info = build(name)
+        base, seed = split_seed(name)
+        recs, labels, info = build(base)
         extra = {"egitim_goruntu": len(recs), "egitim_kutu": sum(len(v) for v in labels.values()),
-                 "etiket_kalitesi": label_quality(labels, recs), "esikler": thr, **info}
+                 "etiket_kalitesi": label_quality(labels, recs), "esikler": thr, "egitim_tohumu": seed, **info}
         print(name, {k: v for k, v in extra.items() if k != "sinif_esikleri"})
         yaml = write_yolo_dataset(name, recs, labels)
-        train_and_test(name, yaml, extra)
+        train_and_test(name, yaml, extra, seed=seed)
         shutil.rmtree(YOLO_DIR / name, ignore_errors=True)
 
 

@@ -13,6 +13,8 @@ const TARGETS = {
   '02_pseudo_labeling': '02',
   '03_phase1_experiments': '03',
   '04_label_noise': '04',
+  '05_seed_repeat_1': '05',
+  '06_seed_repeat_2': '06',
 };
 
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
