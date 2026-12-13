@@ -72,23 +72,28 @@ Without any human annotation the detector recovers ~90 % of the supervised resul
 
 Replacing 10 % of the OWLv2 labels with human annotations (Q4) raises test mAP@0.5 from 0.754 to 0.771, closing 27 % of the gap to the upper bound; most of the gain comes from `person` (0.53 → 0.70). Those 1,575 human-labelled images alone reach only 0.717, below every pseudo-label run, so the full pseudo-labelled pool contributes more than the human subset on its own.
 
-## Phase 1 experiments
+## Experiments
 
 | Run | Training labels | Question |
 | --- | --- | --- |
 | `ust_sinir` | 100 % human annotations | upper bound |
-| `gdino` | Grounding DINO, threshold tuned on val | Q1 |
-| `owlv2` | OWLv2, threshold tuned on val | Q1 |
+| `gdino`, `owlv2` | pseudo-labels, one global threshold tuned on val | Q1 |
 | `ortak` | boxes both annotators agree on (IoU ≥ 0.5) | Q3 |
 | `karisik_p10` | best pseudo-labels + 10 % human annotations | Q4 |
 | `sadece_p10` | the same 10 % human annotations only | Q4 control |
+| `gdino_sinif`, `owlv2_sinif` | pseudo-labels, per-class thresholds tuned on val | Q2 (Phase 2) |
+| `karisik_p5`, `karisik_p25` | best pseudo-labels + 5 / 25 % human annotations | Q4 (Phase 2) |
+| `sadece_p5`, `sadece_p25` | the same human subsets only | Q4 control (Phase 2) |
+| `eksik_25`, `eksik_50` | human annotations with 25 / 50 % of boxes removed | label-noise study |
+| `yanlis_25`, `yanlis_50` | human annotations plus OWLv2 false positives equal to 25 / 50 % of the box count | label-noise study |
 
-Phase 2 (per-class thresholds, 5 / 25 % subsets, Weighted Boxes Fusion, seed repeats) is scheduled based on Phase 1 results.
+The label-noise study (`kaggle/04`) tests the Phase 1 observation that the detector tolerates false positives better than missing boxes. Injected false positives are OWLv2's most confident unmatched predictions on the training pool, so the noise matches what an annotator model actually produces. For reference, OWLv2 pseudo-labels miss ~31 % of objects and add false positives equal to ~46 % of the true box count.
 
 ## Repository layout
 
 ```
-src/                 notebook sources (percent format); common.py is shared by all notebooks
+src/                 notebook sources (percent format); common.py is shared by all notebooks,
+                     experiments.py by the detector-training notebooks (03, 04)
 notebooks/           built notebooks
 kaggle/<nn>/         Kaggle kernel metadata (GPU, internet, chained inputs)
 tools/               build script
@@ -103,12 +108,13 @@ All compute runs on Kaggle (T4 GPU). Edit `src/`, then rebuild and push:
 node tools/build_notebooks.js
 kaggle kernels push -p kaggle/01     # annotator pilot + upper bound
 kaggle kernels push -p kaggle/02     # pseudo-label the full pool
-kaggle kernels push -p kaggle/03     # Phase 1 detector runs
+kaggle kernels push -p kaggle/03     # detector runs on pseudo-labels (Phase 1 and 2)
+kaggle kernels push -p kaggle/04     # label-noise study
 kaggle kernels status noutrex/voc-01-pilot-ve-ust-sinir
 kaggle kernels output noutrex/voc-01-pilot-ve-ust-sinir -p outputs/01
 ```
 
-`kaggle/03` receives the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
+`kaggle/03` and `kaggle/04` receive the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
 
 ## References
 
