@@ -101,7 +101,7 @@ Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upp
 
 ![Seed repeats: mean and standard deviation](results/05_repeats/tekrar_ozet.png)
 
-Seed-to-seed variation is at most 0.4 points, well below the gaps the conclusions rest on: OWLv2 beats Grounding DINO by 2.0 points, 10 % human labels add 1.4 points over OWLv2, and the upper bound stays 5 points ahead. The ranking is identical for every seed except that Grounding DINO and consensus labels, tied at seed 42, separate slightly on average (0.736 vs 0.730), so consensus filtering is at best neutral.
+The standard deviation across seeds is at most 0.4 points and no two seeds of the same run differ by more than 0.9, well below the gaps the conclusions rest on; the seed ranges of neighbouring runs do not overlap: OWLv2 beats Grounding DINO by 2.0 points, 10 % human labels add 1.4 points over OWLv2, and the upper bound stays 5 points ahead. The ranking is identical for every seed except that Grounding DINO and consensus labels, tied at seed 42, separate slightly on average (0.736 vs 0.730), so consensus filtering is at best neutral.
 
 ## Experiments
 
