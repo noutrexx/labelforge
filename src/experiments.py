@@ -13,6 +13,8 @@
 # | `sadece_pN` | yalnızca %N elle etiketli görüntüler |
 # | `eksik_N` | elle etiketlerin %N'i silinmiş |
 # | `yanlis_N` | elle etiketlere, kutu sayısının %N'i kadar OWLv2 yanlış kutusu eklenmiş |
+# | `belirsiz_pN` | `AUTO_SOURCE` etiketleri + OWLv2'nin eşiğe yakın skorlu kutusu en çok olan %N görüntü elle |
+# | `anlasmazlik_pN` | `AUTO_SOURCE` etiketleri + iki modelin en çok anlaşamadığı %N görüntü elle |
 # | `<ad>_sK` | `<ad>` ile aynı etiketler, eğitim tohumu SEED + K (tekrar deneyi) |
 
 # %%
@@ -104,6 +106,26 @@ def _check_noise():
 _check_noise()
 
 
+def rank_by(scores, seed=SEED):
+    """Puanı yüksek görüntü önce; eşit puanlılar sabit tohumlu rastgele sırada."""
+    rng = random.Random(seed + 7)
+    tie = {i: rng.random() for i in sorted(scores)}
+    return sorted(scores, key=lambda i: (-scores[i], tie[i]))
+
+
+assert rank_by({"a": 0, "b": 3, "c": 1})[:2] == ["b", "c"] and sorted(rank_by({"x": 1, "y": 1})) == ["x", "y"]
+
+
+def selection_scores(kind):
+    """Elle etiketlenecek görüntüyü seçmek için puan; yalnızca model tahminleri kullanılır, gerçek etiket kullanılmaz."""
+    if kind == "belirsiz":      # OWLv2'nin karar eşiğine yakın skorlu kutuları: modelin kararsız kaldığı nesneler
+        lo, hi = thr["owlv2"] / 2, thr["owlv2"] * 1.5
+        return {i: sum(lo <= s < hi for _, s, _ in L["owlv2"].get(i, [])) for i in train_ids}
+    C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])   # anlasmazlik: eşleşmeyen kutu sayısı
+    n = lambda src, i: sum(s >= thr[src] for _, s, _ in L[src].get(i, []))
+    return {i: n("gdino", i) + n("owlv2", i) - 2 * len(C.get(i, [])) for i in train_ids}
+
+
 def build(name):
     """Deney adına göre (eğitim görüntüleri, eğitim etiketleri, ek bilgi)."""
     kind, _, arg = name.rpartition("_") if name[-1].isdigit() else (name, "", "")
@@ -116,8 +138,17 @@ def build(name):
         return train, auto_labels(src, per_class=True), {"sinif_esikleri": {CLASSES[c]: t for c, t in class_thr[src].items()}}
     if kind == "karisik":   # karisik_p10
         labels = auto_labels(AUTO_SOURCE)
-        labels.update(gt_labels([by_id[i] for i in manual[arg]]))   # elle etiketli görüntülerde gerçek etiket
-        return train, labels, {"otomatik_kaynak": AUTO_SOURCE}
+        human = gt_labels([by_id[i] for i in manual[arg]])
+        labels.update(human)   # elle etiketli görüntülerde gerçek etiket
+        return train, labels, {"otomatik_kaynak": AUTO_SOURCE, "elle_kutu": sum(map(len, human.values()))}
+    if kind in ("belirsiz", "anlasmazlik"):   # belirsiz_p10: rastgele yerine model seçiyor, bütçe aynı
+        chosen = rank_by(selection_scores(kind))[:len(manual[arg])]
+        human = gt_labels([by_id[i] for i in chosen])
+        labels = auto_labels(AUTO_SOURCE)
+        labels.update(human)
+        covered = {c for v in human.values() for c, _ in v}
+        return train, labels, {"otomatik_kaynak": AUTO_SOURCE, "secim": kind, "elle_goruntu": len(chosen),
+                               "elle_kutu": sum(map(len, human.values())), "kapsanan_sinif": len(covered)}
     if kind == "sadece":    # sadece_p10
         recs = [by_id[i] for i in manual[arg]]
         return recs, gt_labels(recs), {}

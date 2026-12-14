@@ -15,6 +15,7 @@ const TARGETS = {
   '04_label_noise': '04',
   '05_seed_repeat_1': '05',
   '06_seed_repeat_2': '06',
+  '07_active_selection': '07',
 };
 
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
