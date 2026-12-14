@@ -89,6 +89,20 @@ Per-class thresholds (Q2) help only slightly: +0.8 points for OWLv2 and +0.5 for
 
 Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upper bound at 5 / 10 / 25 %. Combining them with the pseudo-labelled pool always beats the human subset alone, but the margin shrinks as the human share grows: +7.2 points at 5 %, +5.5 at 10 %, +1.4 at 25 %. Pseudo-labels are therefore most valuable when the annotation budget is small.
 
+**Seed repeats** ([`results/05_repeats`](results/05_repeats)): the five main runs were trained twice more with different detector seeds (43, 44); labels, data split and thresholds are unchanged.
+
+| Run | Seed 42 | Seed 43 | Seed 44 | Mean mAP@0.5 | Std | % of upper bound |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ust_sinir` | 0.819 | 0.820 | 0.821 | 0.820 | 0.001 | 100.0 |
+| `karisik_p10` | 0.771 | 0.770 | 0.770 | 0.770 | 0.001 | 94.0 |
+| `owlv2` | 0.754 | 0.760 | 0.755 | 0.756 | 0.003 | 92.2 |
+| `gdino` | 0.731 | 0.740 | 0.736 | 0.736 | 0.004 | 89.7 |
+| `ortak` | 0.730 | 0.730 | 0.731 | 0.730 | 0.001 | 89.1 |
+
+![Seed repeats: mean and standard deviation](results/05_repeats/tekrar_ozet.png)
+
+Seed-to-seed variation is at most 0.4 points, well below the gaps the conclusions rest on: OWLv2 beats Grounding DINO by 2.0 points, 10 % human labels add 1.4 points over OWLv2, and the upper bound stays 5 points ahead. The ranking is identical for every seed except that Grounding DINO and consensus labels, tied at seed 42, separate slightly on average (0.736 vs 0.730), so consensus filtering is at best neutral.
+
 ## Experiments
 
 | Run | Training labels | Question |
