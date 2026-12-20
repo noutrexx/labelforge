@@ -53,11 +53,19 @@ for n in class_thr:
 
 
 def auto_labels(src, per_class=False):
+    """Otomatik etiketler: skoru eşiğin üstündeki kutular. src: "gdino", "owlv2" veya "ortak"."""
     if src == "ortak":
         C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])
         return {i: [(c, b) for c, s, b in C.get(i, [])] for i in train_ids}
-    t = (lambda c: class_thr[src][c]) if per_class else (lambda c: thr[src])
-    return {i: [(c, b) for c, s, b in L[src].get(i, []) if s >= t(c)] for i in train_ids}
+    labels = {}
+    for i in train_ids:
+        kept = []
+        for c, s, b in L[src].get(i, []):
+            limit = class_thr[src][c] if per_class else thr[src]   # sınıfa özel ya da tek eşik
+            if s >= limit:
+                kept.append((c, b))
+        labels[i] = kept
+    return labels
 
 
 def drop_boxes(labels, frac, seed=SEED):
@@ -121,9 +129,14 @@ def selection_scores(kind):
     if kind == "belirsiz":      # OWLv2'nin karar eşiğine yakın skorlu kutuları: modelin kararsız kaldığı nesneler
         lo, hi = thr["owlv2"] / 2, thr["owlv2"] * 1.5
         return {i: sum(lo <= s < hi for _, s, _ in L["owlv2"].get(i, [])) for i in train_ids}
-    C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])   # anlasmazlik: eşleşmeyen kutu sayısı
-    n = lambda src, i: sum(s >= thr[src] for _, s, _ in L[src].get(i, []))
-    return {i: n("gdino", i) + n("owlv2", i) - 2 * len(C.get(i, [])) for i in train_ids}
+    # anlasmazlik: iki modelin toplam kutusundan ortak bulunanlar çıkınca kalan, yani eşleşmeyen kutu sayısı
+    C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])
+    scores = {}
+    for i in train_ids:
+        n_gdino = sum(s >= thr["gdino"] for _, s, _ in L["gdino"].get(i, []))
+        n_owlv2 = sum(s >= thr["owlv2"] for _, s, _ in L["owlv2"].get(i, []))
+        scores[i] = n_gdino + n_owlv2 - 2 * len(C.get(i, []))
+    return scores
 
 
 def build(name):
@@ -173,7 +186,8 @@ assert split_seed("karisik_p10_s2") == ("karisik_p10", SEED + 2) and split_seed(
 def run(experiments):
     for name in experiments:
         if find_input(f"sonuc_{name}.json"):
-            print(name, "daha önce yapılmış, atlanıyor"); continue
+            print(name, "daha önce yapılmış, atlanıyor")
+            continue
         base, seed = split_seed(name)
         recs, labels, info = build(base)
         extra = {"egitim_goruntu": len(recs), "egitim_kutu": sum(len(v) for v in labels.values()),
@@ -192,11 +206,13 @@ def summary(csv_name, title):
     for base in [INPUT, OUT]:   # bu oturumunki en son okunur, aynı adlıları ezer
         if base.exists():
             for f in base.rglob("sonuc_*.json"):
-                r = json.loads(f.read_text()); results[r["deney"]] = r
+                r = json.loads(f.read_text())
+                results[r["deney"]] = r
     top = results.get("ust_sinir", {}).get("test_mAP50")
     rows = []
     for n in sorted(results):
-        r = results[n]; q = r.get("etiket_kalitesi", {})
+        r = results[n]
+        q = r.get("etiket_kalitesi", {})
         rows.append({"deney": n, "egitim_goruntu": r.get("egitim_goruntu"),
                      "etiket_precision": q.get("precision"), "etiket_recall": q.get("recall"),
                      "test_mAP50": r["test_mAP50"], "test_mAP50_95": r["test_mAP50_95"],
@@ -208,10 +224,15 @@ def summary(csv_name, title):
         fig, ax = plt.subplots(figsize=(max(9, len(tablo) * 1.2), 4))
         ax.bar(tablo.deney, tablo.test_mAP50, color="steelblue")
         if top:
-            ax.axhline(top, color="gray", ls="--", label="üst sınır"); ax.legend()
+            ax.axhline(top, color="gray", ls="--", label="üst sınır")
+            ax.legend()
         for i, v in enumerate(tablo.test_mAP50):
             ax.text(i, v + 0.01, f"{v:.3f}", ha="center")
-        ax.set_ylabel("test mAP@0.5"); ax.set_ylim(0, 1); ax.set_title(title)
-        plt.xticks(rotation=20); plt.tight_layout()
-        plt.savefig(OUT / csv_name.replace(".csv", ".png"), dpi=120); plt.show()
+        ax.set_ylabel("test mAP@0.5")
+        ax.set_ylim(0, 1)
+        ax.set_title(title)
+        plt.xticks(rotation=20)
+        plt.tight_layout()
+        plt.savefig(OUT / csv_name.replace(".csv", ".png"), dpi=120)
+        plt.show()
     return tablo

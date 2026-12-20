@@ -43,10 +43,14 @@ for name in MODELS:
         times = []
         for k in todo:
             preds, ms = run_model(predict, recs_all[k * CHUNK:(k + 1) * CHUNK], desc=f"{name} {k + 1}/{n_chunks}")
-            save_preds(preds, pdir / f"{k:03d}.json"); times.append(ms)
+            save_preds(preds, pdir / f"{k:03d}.json")
+            times.append(ms)
         speed[name] = round(float(np.mean(times)))
         del predict
-        import torch, gc; gc.collect(); torch.cuda.empty_cache()
+        import gc
+        import torch
+        gc.collect()
+        torch.cuda.empty_cache()
     merged = {}
     for k in range(n_chunks):
         merged.update(load_preds(pdir / f"{k:03d}.json"))
@@ -89,8 +93,13 @@ for ax, n in zip(axes[0], MODELS):
     for col in ("precision", "recall", "f1"):
         ax.plot(d.esik, d[col], marker="o", ms=3, label=col)
     ax.axvline(thr[n], color="gray", ls="--", label="seçilen eşik")
-    ax.set_title(f"{n}: eşiğe göre etiket kalitesi (eğitim kümesi)"); ax.set_xlabel("güven eşiği"); ax.set_ylim(0, 1); ax.legend()
-plt.tight_layout(); plt.savefig(OUT / "etiket_kalitesi.png", dpi=120); plt.show()
+    ax.set_title(f"{n}: eşiğe göre etiket kalitesi (eğitim kümesi)")
+    ax.set_xlabel("güven eşiği")
+    ax.set_ylim(0, 1)
+    ax.legend()
+plt.tight_layout()
+plt.savefig(OUT / "etiket_kalitesi.png", dpi=120)
+plt.show()
 
 # %% [markdown]
 # ## Ortak tespit (eğitim kümesi)

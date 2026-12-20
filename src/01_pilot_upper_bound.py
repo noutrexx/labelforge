@@ -39,7 +39,8 @@ if RUN_PILOT:
             print(name, "daha önce çalıştırılmış, dosyadan okunuyor")
             continue
         preds, ms = run_model(LOADERS[name](), pilot, desc=name)
-        save_preds(preds, f); speed[name] = round(ms)
+        save_preds(preds, f)
+        speed[name] = round(ms)
         print(f"{name}: görüntü başına {ms:.0f} ms")
     P = {n: load_preds(OUT / f"pilot_{n}.json") for n in ("gdino", "owlv2")}
     if speed:
@@ -83,9 +84,15 @@ if RUN_PILOT:
     fig, ax = plt.subplots(figsize=(12, 4))
     ax.bar(x - 0.2, table.gdino_AP, 0.4, label="Grounding DINO")
     ax.bar(x + 0.2, table.owlv2_AP, 0.4, label="OWLv2")
-    ax.set_xticks(x); ax.set_xticklabels(CLASSES, rotation=60, ha="right")
-    ax.set_ylabel("AP@0.5"); ax.set_ylim(0, 1); ax.legend(); ax.set_title("Pilot: sınıf bazında AP (doğrulama kümesi)")
-    plt.tight_layout(); plt.savefig(OUT / "pilot_sinif_ap.png", dpi=120); plt.show()
+    ax.set_xticks(x)
+    ax.set_xticklabels(CLASSES, rotation=60, ha="right")
+    ax.set_ylabel("AP@0.5")
+    ax.set_ylim(0, 1)
+    ax.legend()
+    ax.set_title("Pilot: sınıf bazında AP (doğrulama kümesi)")
+    plt.tight_layout()
+    plt.savefig(OUT / "pilot_sinif_ap.png", dpi=120)
+    plt.show()
 
 # %% [markdown]
 # ### Ortak tespit: kaç yanlış elendi, kaç doğru korundu?
@@ -110,14 +117,18 @@ if RUN_PILOT:
     sample = random.Random(SEED).sample(pilot, 6)
     fig, axes = plt.subplots(2, 3, figsize=(18, 11))
     for ax, r in zip(axes.flat, sample):
-        ax.imshow(Image.open(r["path"])); ax.axis("off"); ax.set_title(r["id"])
+        ax.imshow(Image.open(r["path"]))
+        ax.axis("off")
+        ax.set_title(r["id"])
         boxes = [(o["b"], CLASSES[o["c"]], "lime") for o in r["objs"]]
         boxes += [(b, CLASSES[c], "red") for c, s, b in P["gdino"].get(r["id"], []) if s >= best["gdino"]]
         boxes += [(b, CLASSES[c], "dodgerblue") for c, s, b in P["owlv2"].get(r["id"], []) if s >= best["owlv2"]]
         for b, lab, col in boxes:
             ax.add_patch(patches.Rectangle((b[0], b[1]), b[2] - b[0], b[3] - b[1], fill=False, ec=col, lw=2))
             ax.text(b[0], b[1] - 2, lab, color=col, fontsize=9, weight="bold")
-    plt.tight_layout(); plt.savefig(OUT / "pilot_ornekler.png", dpi=90); plt.show()
+    plt.tight_layout()
+    plt.savefig(OUT / "pilot_ornekler.png", dpi=90)
+    plt.show()
 
 # %% [markdown]
 # ---
