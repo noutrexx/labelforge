@@ -103,6 +103,22 @@ Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upp
 
 The standard deviation across seeds is at most 0.4 points and no two seeds of the same run differ by more than 0.9, well below the gaps the conclusions rest on; the seed ranges of neighbouring runs do not overlap: OWLv2 beats Grounding DINO by 2.0 points, 10 % human labels add 1.4 points over OWLv2, and the upper bound stays 5 points ahead. The ranking is identical for every seed except that Grounding DINO and consensus labels, tied at seed 42, separate slightly on average (0.736 vs 0.730), so consensus filtering is at best neutral.
 
+**Active selection** ([`results/07_selection`](results/07_selection)): the human-labelled images are chosen by the annotator models instead of at random; the budget in images and everything else is unchanged. Selection uses only model predictions, no ground truth.
+
+| Budget | Selection | Human images | Human boxes | Test mAP@0.5 | % of upper bound |
+| --- | --- | --- | --- | --- | --- |
+| 5 % | random (`karisik_p5`) | 788 | 2,027 | 0.763 | 93.2 |
+| 5 % | near-threshold OWLv2 boxes (`belirsiz_p5`) | 788 | 4,870 | 0.777 | 94.9 |
+| 5 % | annotator disagreement (`anlasmazlik_p5`) | 788 | 5,464 | 0.774 | 94.6 |
+| 10 % | random (`karisik_p10`) | 1,575 | 3,922 | 0.771 | 94.2 |
+| 10 % | near-threshold OWLv2 boxes (`belirsiz_p10`) | 1,575 | 8,728 | 0.781 | 95.4 |
+| 10 % | annotator disagreement (`anlasmazlik_p10`) | 1,575 | 9,228 | **0.786** | **96.1** |
+| 25 % | random (`karisik_p25`) | 3,938 | 9,532 | 0.786 | 96.0 |
+
+![Active selection test mAP@0.5](results/07_selection/secim_sonuclar.png)
+
+Both selection rules beat random selection at the same image budget, by 1.1–1.4 points at 5 % and 1.0–1.5 points at 10 %, several times the seed spread (std ≤ 0.4). Disagreement-based selection at 10 % matches random selection at 25 % with 2.5 times fewer images. The selected images are, however, much more crowded: they hold 2.3–2.7 times as many boxes as random ones, and per human box the gain disappears (`anlasmazlik_p10` and `karisik_p25` reach the same mAP with about the same number of boxes). Selection therefore helps when the cost is counted per image reviewed, not per box drawn. Each selection run was trained with one seed.
+
 ## Experiments
 
 | Run | Training labels | Question |

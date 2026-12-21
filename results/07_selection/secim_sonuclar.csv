@@ -1,0 +1,6 @@
+deney,egitim_goruntu,etiket_precision,etiket_recall,test_mAP50,test_mAP50_95,ust_sinirin_yuzdesi
+anlasmazlik_p10,15751.0,0.764,0.819,0.7862,0.588,96.1
+anlasmazlik_p5,15751.0,0.707,0.771,0.7743,0.5785,94.6
+belirsiz_p10,15751.0,0.757,0.795,0.7811,0.5824,95.4
+belirsiz_p5,15751.0,0.7,0.748,0.7768,0.5802,94.9
+ust_sinir,,1.0,1.0,0.8185,0.6206,100.0
