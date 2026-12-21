@@ -599,84 +599,47 @@ def write_yolo_dataset(name, train_recs, train_labels):
 # %% [markdown]
 # ### Hedef model: YOLO11n eğitimi
 # Bütün deneylerde model ve ayarlar aynıdır; değişen tek şey eğitim etiketleridir.
-# Aşağıdaki ayarların hepsi Ultralytics'in varsayılan değerleridir; neden seçildiklerini görmek için açıkça yazıldı.
 
 # %%
 def show_model_details(model):
-    """Modelin içinden okunan bilgiler: katman, filtre, aktivasyon, parametre sayısı."""
+    """Modelin katman, filtre ve parametre sayısını, kullandığı aktivasyonu yazar."""
     import torch.nn as nn
-    net = model.model
-    convs = [m for m in net.modules() if isinstance(m, nn.Conv2d)]
-    acts = sorted({type(m).__name__ for m in net.modules() if isinstance(m, (nn.SiLU, nn.ReLU, nn.LeakyReLU, nn.Sigmoid))})
-    params = sum(p.numel() for p in net.parameters())
-    print(f"YOLO11n: {len(convs)} evrişim katmanı, {sum(m.out_channels for m in convs)} filtre, "
-          f"{params / 1e6:.1f} M parametre, aktivasyon: {', '.join(acts)}")
+    layers = 0
+    filters = 0
+    activations = set()
+    for m in model.model.modules():
+        if isinstance(m, nn.Conv2d):
+            layers += 1
+            filters += m.out_channels
+        if isinstance(m, (nn.SiLU, nn.ReLU, nn.Sigmoid)):
+            activations.add(type(m).__name__)
+    params = sum(p.numel() for p in model.model.parameters())
+    print(f"YOLO11n: {layers} evrişim katmanı, {filters} filtre, {params / 1e6:.1f} M parametre, "
+          f"aktivasyon: {', '.join(sorted(activations))}")
 
 
 def train_and_test(name, yaml, extra=None, seed=SEED):
-    """YOLO11n'i eğitir, son epoch ağırlıklarıyla (last.pt) test kümesinde ölçer, sonucu json'a yazar."""
+    """YOLO11n'i eğitir, son epoch ağırlıklarıyla test kümesinde ölçer, sonucu json'a yazar."""
     from ultralytics import YOLO
 
-    # COCO'da önceden eğitilmiş ağırlıklarla başlıyoruz (transfer öğrenme): 50 epoch'ta
-    # sıfırdan eğitim yakınsamaz, hazır ağırlıklar hem hızlı hem kararlı öğrenir.
+    # Ayarlar Ultralytics'in varsayılanları, bütün deneylerde aynı:
+    #   Model      : COCO'da önceden eğitilmiş YOLO11n (transfer öğrenme, 50 epoch'ta hızlı öğrenir)
+    #   Aktivasyon : SiLU(x) = x * sigmoid(x). ReLU gibi negatifi sıfırlamaz, "ölü nöron" olmaz.
+    #   Optimizer  : "auto". Güncelleme sayısı 10.000'den fazlaysa SGD, azsa AdamW seçer.
+    #   Loss       : box (CIoU, kutunun yeri) + cls (BCE, sınıf) + dfl (kutu kenarları)
+    #   Epoch 50   : 40. epoch'tan sonra doğrulama sonucu artık değişmiyor
+    #   Batch 32   : T4 GPU'nun belleğine sığıyor
     model = YOLO(YOLO_WEIGHTS)
     show_model_details(model)
-    # Aktivasyon: her evrişim bloğu Conv2d -> BatchNorm -> SiLU. SiLU(x) = x * sigmoid(x).
-    #   ReLU gibi negatifte sıfıra kesmediği için "ölü nöron" sorunu yok, eğrisi yumuşak.
-    #   Çıkışta sınıf skorları sigmoid ile 0-1 arasına alınır. Bunlar mimarinin parçası,
-    #   eğitim ayarıyla değişmiyor.
+    runs = str((OUT / "runs").resolve())   # tam yol; göreli yolu Ultralytics runs/detect altına taşıyor
+    model.train(data=str(yaml), epochs=EPOCHS, imgsz=640, batch=32, seed=seed,
+                workers=4, device=0, project=runs, name=name, exist_ok=True)
 
-    model.train(
-        data=str(yaml),
-        epochs=EPOCHS,        # 50: 40. epoch'tan sonra doğrulama mAP'si artık değişmiyor; bir deney ~2 saat
-        imgsz=640,            # YOLO'nun önceden eğitildiği boyut
-        batch=32,             # T4'ün 16 GB belleğine rahat sığıyor
-        seed=seed,
-        deterministic=True,   # aynı tohum aynı sonucu versin
+    # Testte best.pt değil last.pt: best.pt elle etiketli doğrulama kümesine göre seçilir,
+    # otomatik etiket deneylerine elle etiket karışırdı.
+    last = Path(model.trainer.save_dir) / "weights" / "last.pt"
+    m = YOLO(str(last)).val(data=str(yaml), split="test", batch=32, project=runs, name=name + "_test", exist_ok=True)
 
-        # Optimizer: "auto" kuralı güncelleme sayısına bakar (epoch x görüntü / 64):
-        #   10.000'den fazla  -> MuSGD, lr 0.01, momentum 0.9  (tam eğitim kümesi, ~12.300 güncelleme)
-        #   10.000 veya az    -> AdamW, lr 0.002*5/(4+20) = 0.000417  (sadece_pN gibi küçük kümeler)
-        #   Uzun eğitimde momentumlu SGD daha iyi genelleşir; az adımda AdamW daha hızlı öğrenir.
-        #   Kural bütün deneylerde aynı olduğu için karşılaştırma adil.
-        optimizer="auto",
-        weight_decay=0.0005,  # ağırlıkları küçük tutar, aşırı öğrenmeyi (overfitting) azaltır
-        warmup_epochs=3.0,    # ilk 3 epoch öğrenme oranı yavaşça artar; başta büyük adım ağırlıkları bozar
-        lrf=0.01,             # öğrenme oranı doğrusal azalır, sonda başlangıcın %1'i olur
-        cos_lr=False,
-        nbs=64,               # 64 görüntüde bir güncelleme: batch 32 ile iki batch'in gradyanı toplanır
-
-        # Kayıp (loss) üç parçanın ağırlıklı toplamı:
-        #   box: CIoU kaybı. Kutunun yeri, boyutu ve en-boy oranı. Asıl iş bu, ağırlığı en büyük.
-        #   cls: BCE (ikili çapraz entropi). Softmax yerine her sınıf ayrı ayrı "var / yok" diye
-        #        sigmoid ile puanlanır; bir kutu birden çok sınıfa benzeyebilir.
-        #   dfl: Distribution Focal Loss. Kutunun kenarlarını tek sayı yerine olasılık dağılımı
-        #        olarak öğrenir; sınırı belirsiz nesnelerde kenarlar daha doğru çıkar.
-        box=7.5,
-        cls=0.5,
-        dfl=1.5,
-
-        # Veri artırma: model aynı görüntüyü her epoch farklı görür, ezberlemez.
-        mosaic=1.0,           # 4 görüntüyü tek görüntüde birleştirir: küçük nesne ve kalabalık sahne
-        close_mosaic=10,      # son 10 epoch mosaic kapalı: model gerçek görüntülere alışarak biter
-        fliplr=0.5,           # yarı olasılıkla yatay çevirme
-        scale=0.5,            # ±%50 büyütme/küçültme
-        hsv_h=0.015, hsv_s=0.7, hsv_v=0.4,   # renk, doygunluk, parlaklık oynaması
-
-        amp=True,             # karışık hassasiyet (FP16): T4'te daha hızlı, doğruluk pratikte aynı
-        workers=4,
-        device=0,
-        project=str((OUT / "runs").resolve()),   # tam yol: göreli yol runs/detect altına taşınıyor
-        name=name,
-        exist_ok=True,
-        plots=True,
-    )
-
-    # Test için best.pt yerine last.pt: best.pt doğrulama kümesine (elle etiket) göre seçilir,
-    # otomatik etiket deneylerine gizlice elle etiket karışırdı. Son epoch herkes için aynı kural.
-    last = Path(model.trainer.save_dir) / "weights" / "last.pt"   # Ultralytics'in gerçekten kaydettiği yer
-    m = YOLO(str(last)).val(data=str(yaml), split="test", batch=32, project=str(OUT / "runs"),
-                            name=name + "_test", exist_ok=True)
     class_ap = {}
     for i, ap in zip(m.box.ap_class_index, m.box.ap50):
         class_ap[CLASSES[i]] = round(float(ap), 4)
@@ -684,8 +647,9 @@ def train_and_test(name, yaml, extra=None, seed=SEED):
               "test_mAP50": round(float(m.box.map50), 4),
               "test_mAP50_95": round(float(m.box.map), 4),
               "sinif_AP50": class_ap,
-              "hiz_ms": m.speed,
-              **(extra or {})}
+              "hiz_ms": m.speed}
+    if extra:
+        result.update(extra)
     (OUT / f"sonuc_{name}.json").write_text(json.dumps(result, indent=1))
     print(f"{name}: test mAP@0.5 = {result['test_mAP50']:.3f}, mAP@0.5:0.95 = {result['test_mAP50_95']:.3f}")
     return result

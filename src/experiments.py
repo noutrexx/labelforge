@@ -28,13 +28,15 @@ def class_thresholds(ev, grid=GRID):
         f1 = []
         for t in grid:
             tp, fp = counts_at(e["matched"], t)
-            p, r = tp / max(tp + fp, 1), tp / max(e["npos"], 1)
+            p = tp / max(tp + fp, 1)
+            r = tp / max(e["npos"], 1)
             f1.append(2 * p * r / max(p + r, 1e-9))
         out[c] = float(grid[int(np.argmax(f1))])
     return out
 
 
-L, EV = {}, {}
+L = {}    # etiketleyici modelin tahminleri
+EV = {}   # bu tahminlerin doğrulama kümesindeki ölçümü
 for n in ("gdino", "owlv2"):
     f = find_input(f"etiket_{n}.json")
     if f:
@@ -141,7 +143,9 @@ def selection_scores(kind):
 
 def build(name):
     """Deney adına göre (eğitim görüntüleri, eğitim etiketleri, ek bilgi)."""
-    kind, _, arg = name.rpartition("_") if name[-1].isdigit() else (name, "", "")
+    kind, arg = name, ""
+    if name[-1].isdigit():             # karisik_p10 -> kind "karisik", arg "p10"
+        kind, _, arg = name.rpartition("_")
     if name == "ust_sinir":
         return train, gt_labels(train), {}
     if name in ("gdino", "owlv2", "ortak"):
