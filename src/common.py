@@ -238,7 +238,7 @@ self_test()
 
 # %% [markdown]
 # ### Veriyi indir ve oku
-# İlk çalıştırmada ~3,6 GB indirilir (5–10 dk).
+# İlk çalıştırmada üç zip, toplam ~2,8 GB indirilir (5–10 dk).
 
 # %%
 URL = "https://github.com/ultralytics/assets/releases/download/v0.0.0/"
@@ -666,7 +666,7 @@ def train_and_test(name, yaml, extra=None, seed=SEED):
         amp=True,             # karışık hassasiyet (FP16): T4'te daha hızlı, doğruluk pratikte aynı
         workers=4,
         device=0,
-        project=str(OUT / "runs"),
+        project=str((OUT / "runs").resolve()),   # tam yol: göreli yol runs/detect altına taşınıyor
         name=name,
         exist_ok=True,
         plots=True,
@@ -674,7 +674,7 @@ def train_and_test(name, yaml, extra=None, seed=SEED):
 
     # Test için best.pt yerine last.pt: best.pt doğrulama kümesine (elle etiket) göre seçilir,
     # otomatik etiket deneylerine gizlice elle etiket karışırdı. Son epoch herkes için aynı kural.
-    last = OUT / "runs" / name / "weights" / "last.pt"
+    last = Path(model.trainer.save_dir) / "weights" / "last.pt"   # Ultralytics'in gerçekten kaydettiği yer
     m = YOLO(str(last)).val(data=str(yaml), split="test", batch=32, project=str(OUT / "runs"),
                             name=name + "_test", exist_ok=True)
     class_ap = {}
