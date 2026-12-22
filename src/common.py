@@ -629,15 +629,18 @@ def train_and_test(name, yaml, extra=None, seed=SEED):
     #   Loss       : box (CIoU, kutunun yeri) + cls (BCE, sınıf) + dfl (kutu kenarları)
     #   Epoch 50   : 40. epoch'tan sonra doğrulama sonucu artık değişmiyor
     #   Batch 32   : T4 GPU'nun belleğine sığıyor
-    model = YOLO(YOLO_WEIGHTS)
-    show_model_details(model)
+    # 3) EĞİTİM
+    model = YOLO(YOLO_WEIGHTS)             # COCO'da önceden eğitilmiş YOLO11n'i yükle
+    show_model_details(model)              # katman, filtre, parametre sayısı ve aktivasyonu yaz
     runs = str((OUT / "runs").resolve())   # tam yol; göreli yolu Ultralytics runs/detect altına taşıyor
+    # Bizim etiketlerimizle 50 tur (epoch) eğit: 640 piksel görüntü, 32'lik gruplar, sabit tohum
     model.train(data=str(yaml), epochs=EPOCHS, imgsz=640, batch=32, seed=seed,
                 workers=4, device=0, project=runs, name=name, exist_ok=True)
 
     # Testte best.pt değil last.pt: best.pt elle etiketli doğrulama kümesine göre seçilir,
     # otomatik etiket deneylerine elle etiket karışırdı.
-    last = Path(model.trainer.save_dir) / "weights" / "last.pt"
+    last = Path(model.trainer.save_dir) / "weights" / "last.pt"   # son epoch'un ağırlıkları
+    # Hiç görmediği, elle etiketli test kümesinde ölç: mAP@0.5 sonucu buradan çıkıyor
     m = YOLO(str(last)).val(data=str(yaml), split="test", batch=32, project=runs, name=name + "_test", exist_ok=True)
 
     class_ap = {}

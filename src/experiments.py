@@ -59,12 +59,16 @@ def auto_labels(src, per_class=False):
     if src == "ortak":
         C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])
         return {i: [(c, b) for c, s, b in C.get(i, [])] for i in train_ids}
+    # 1) FİLTRELEME
+    # Etiketleyici model her kutuya bir güven skoru (0-1) veriyor.
+    # Skoru eşiğin üstündeki kutuyu etiket olarak alıyoruz, altındakini atıyoruz.
+    # Eşik doğrulama kümesinde F1'i en yüksek yapan değer: OWLv2 0,20, Grounding DINO 0,45.
     labels = {}
-    for i in train_ids:
+    for i in train_ids:                          # her eğitim görüntüsü
         kept = []
-        for c, s, b in L[src].get(i, []):
+        for c, s, b in L[src].get(i, []):        # c: sınıf, s: skor, b: kutu
             limit = class_thr[src][c] if per_class else thr[src]   # sınıfa özel ya da tek eşik
-            if s >= limit:
+            if s >= limit:                       # eşiği geçen kutu kalır
                 kept.append((c, b))
         labels[i] = kept
     return labels
@@ -131,13 +135,16 @@ def selection_scores(kind):
     if kind == "belirsiz":      # OWLv2'nin karar eşiğine yakın skorlu kutuları: modelin kararsız kaldığı nesneler
         lo, hi = thr["owlv2"] / 2, thr["owlv2"] * 1.5
         return {i: sum(lo <= s < hi for _, s, _ in L["owlv2"].get(i, [])) for i in train_ids}
-    # anlasmazlik: iki modelin toplam kutusundan ortak bulunanlar çıkınca kalan, yani eşleşmeyen kutu sayısı
-    C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])
+    # 2) AKILLI SEÇİM (anlaşmazlık)
+    # Her görüntüde iki modelin kutularını sayıyoruz, ikisinin ortak bulduklarını çıkarıyoruz.
+    # Geriye kalan = anlaşamadıkları kutu sayısı. Bu sayı en yüksek %10 görüntüyü insan etiketliyor.
+    # Gerçek etiket hiç kullanılmıyor, yalnızca modellerin tahminleri.
+    C = consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"])   # iki modelin ortak bulduğu kutular
     scores = {}
     for i in train_ids:
-        n_gdino = sum(s >= thr["gdino"] for _, s, _ in L["gdino"].get(i, []))
-        n_owlv2 = sum(s >= thr["owlv2"] for _, s, _ in L["owlv2"].get(i, []))
-        scores[i] = n_gdino + n_owlv2 - 2 * len(C.get(i, []))
+        n_gdino = sum(s >= thr["gdino"] for _, s, _ in L["gdino"].get(i, []))   # Grounding DINO'nun kutu sayısı
+        n_owlv2 = sum(s >= thr["owlv2"] for _, s, _ in L["owlv2"].get(i, []))   # OWLv2'nin kutu sayısı
+        scores[i] = n_gdino + n_owlv2 - 2 * len(C.get(i, []))   # ortaklar iki kez sayıldı, ikisini de çıkar
     return scores
 
 
