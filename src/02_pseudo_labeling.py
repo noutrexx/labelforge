@@ -16,8 +16,6 @@
 # ---------------- AYARLAR ----------------
 MODELS = ["gdino", "owlv2"]
 CHUNK = 2000
-EPOCHS = 50                 # bu defterde kullanılmaz
-YOLO_WEIGHTS = "yolo11n.pt" # bu defterde kullanılmaz
 
 # %% INCLUDE common.py
 
@@ -80,10 +78,7 @@ for n in MODELS:
                      "secilen": t == thr[n]})
 tarama = pd.DataFrame(rows)
 tarama.to_csv(OUT / "etiket_kalitesi.csv", index=False)
-try:
-    display(tarama[tarama.secilen])
-except NameError:
-    print(tarama[tarama.secilen].to_string())
+print(tarama[tarama.secilen].to_string())
 
 # %%
 import matplotlib.pyplot as plt
@@ -105,10 +100,9 @@ plt.show()
 # ## Ortak tespit (eğitim kümesi)
 
 # %%
-if set(MODELS) == {"gdino", "owlv2"}:
-    EVt["ortak"] = evaluate(consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"]), train)
-    rep = consensus_report(EVt["gdino"], EVt["owlv2"], EVt["ortak"], thr["gdino"], thr["owlv2"])
-    rep["ortak_precision_recall_f1"] = [round(v, 3) for v in prf(EVt["ortak"], 0)]
-    (OUT / "ortak_tespit.json").write_text(json.dumps(rep, indent=1))
-    for k, v in rep.items():
-        print(f"{k}: {v}")
+EVt["ortak"] = evaluate(consensus(L["gdino"], L["owlv2"], thr["gdino"], thr["owlv2"]), train)
+rep = consensus_report(EVt["gdino"], EVt["owlv2"], EVt["ortak"], thr["gdino"], thr["owlv2"])
+rep["ortak_precision_recall_f1"] = [round(v, 3) for v in prf(EVt["ortak"], 0)]
+(OUT / "ortak_tespit.json").write_text(json.dumps(rep, indent=1))
+for k, v in rep.items():
+    print(f"{k}: {v}")
