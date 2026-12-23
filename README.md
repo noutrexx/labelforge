@@ -85,7 +85,7 @@ Replacing 10 % of the OWLv2 labels with human annotations (Q4) raises test mAP@0
 
 ![Phase 2 test mAP@0.5](results/03_phase2/asama2_sonuclar.png)
 
-Per-class thresholds (Q2) help only slightly: +0.8 points for OWLv2 and +0.5 for Grounding DINO. For OWLv2 they raise label precision from 0.60 to 0.83 and recall from 0.69 to 0.74, yet the detector gains less than one point, which again shows that label quality and detector accuracy are only loosely coupled.
+Per-class thresholds (Q2) help only slightly: +0.8 points for OWLv2 and +0.5 for Grounding DINO. For OWLv2 they raise label precision from 0.60 to 0.83 and recall from 0.69 to 0.74, yet the detector gains less than one point, which again shows that label quality and detector accuracy are only loosely coupled. The per-class AP shows why the average moves so little: `person` rises from 0.53 to 0.75, but `boat` falls from 0.67 to 0.37.
 
 Human annotations (Q4) close 13 / 27 / 49 % of the gap between OWLv2 and the upper bound at 5 / 10 / 25 %. Combining them with the pseudo-labelled pool always beats the human subset alone, but the margin shrinks as the human share grows: +7.2 points at 5 %, +5.5 at 10 %, +1.4 at 25 %. Pseudo-labels are therefore most valuable when the annotation budget is small.
 
@@ -118,6 +118,8 @@ The standard deviation across seeds is at most 0.4 points and no two seeds of th
 ![Active selection test mAP@0.5](results/07_selection/secim_sonuclar.png)
 
 Both selection rules beat random selection at the same image budget, by 1.1–1.4 points at 5 % and 1.0–1.5 points at 10 %, several times the seed spread (std ≤ 0.4). Disagreement-based selection at 10 % matches random selection at 25 % with 2.5 times fewer images. The selected images are, however, much more crowded: they hold 2.3–2.7 times as many boxes as random ones, and per human box the gain disappears (`anlasmazlik_p10` and `karisik_p25` reach the same mAP with about the same number of boxes). Selection therefore helps when the cost is counted per image reviewed, not per box drawn. Each selection run was trained with one seed.
+
+**All runs together** ([`results/ozet.csv`](results/ozet.csv), per class in [`results/ozet_sinif.csv`](results/ozet_sinif.csv)): over the 17 seed-42 runs that use the full image set, test mAP@0.5 follows label recall (Spearman 0.75) and not label precision (−0.05). This is descriptive, since several runs share the same OWLv2 labels, but it agrees with the controlled label-noise study below.
 
 ## Experiments
 
@@ -153,11 +155,13 @@ Missing boxes cost three to four times more than the same share of false positiv
 
 ```
 src/                 notebook sources (percent format); common.py is shared by all notebooks,
-                     experiments.py by the detector-training notebooks (03, 04)
+                     experiments.py by the detector-training notebooks (03 to 07)
 notebooks/           built notebooks
 kaggle/<nn>/         Kaggle kernel metadata (GPU, internet, chained inputs)
-tools/               build script
-docs/GUIDE_TR.md     step-by-step run guide (Turkish)
+tools/               notebook build script, results summary
+tests/               unit tests for evaluation, consensus and label building
+results/             metrics and figures of every run
+docs/                run guide, optimizer and loss notes (Turkish)
 ```
 
 ## Running
@@ -178,6 +182,13 @@ kaggle kernels output noutrex/voc-01-pilot-ve-ust-sinir -p outputs/01
 ```
 
 `kaggle/03` to `kaggle/07` receive the outputs of 01 and 02 as inputs. Finished runs are skipped on re-runs, so interrupted sessions resume.
+
+The evaluation and label-building code can be checked locally without a GPU or the dataset (needs `numpy` and `pytest`), and the summary tables are rebuilt from the committed results:
+
+```bash
+python -m pytest tests
+python tools/summarize_results.py
+```
 
 ## References
 
