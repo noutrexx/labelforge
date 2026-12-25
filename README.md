@@ -11,6 +11,10 @@ Open-vocabulary detectors such as Grounding DINO and OWLv2 can annotate images f
 | Q3 | Does keeping only the boxes both annotators agree on remove more incorrect labels than correct ones? |
 | Q4 | How much accuracy does replacing 5 / 10 / 25 % of the pseudo-labels with human annotations recover? |
 
+## Related work
+
+Griffin et al. [6] is the closest study: it auto-labels VOC with foundation models and trains YOLO11 on the result, reporting 0.718 mAP@0.5 for YOLO11n against 0.756 with human labels. Popp et al. [7] combine human labels on selected images with auto-labels. This project adds a controlled comparison of missing boxes and false positives, and selects images by the disagreement between two annotators. Absolute mAP values are not directly comparable because the training setups differ.
+
 ## Models
 
 | Role | Model |
@@ -204,3 +208,5 @@ python demo/live.py last.pt
 3. Everingham et al., *The Pascal Visual Object Classes (VOC) Challenge*, IJCV 2010.
 4. Solovyev et al., *Weighted Boxes Fusion*, Image and Vision Computing, 2021.
 5. Hinton et al., *Distilling the Knowledge in a Neural Network*, arXiv:1503.02531, 2015.
+6. Griffin et al., *Auto-Labeling Data for Object Detection*, arXiv:2506.02359, 2025.
+7. Popp et al., *Single-Pass Object-Focused Data Selection*, arXiv:2412.10032, 2024.
