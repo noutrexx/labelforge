@@ -159,6 +159,7 @@ src/                 notebook sources (percent format); common.py is shared by a
 notebooks/           built notebooks
 kaggle/<nn>/         Kaggle kernel metadata (GPU, internet, chained inputs)
 tools/               notebook build script, results summary
+demo/                live webcam demo of a trained detector
 tests/               unit tests for evaluation, consensus and label building
 results/             metrics and figures of every run
 docs/                run guide, optimizer and loss notes (Turkish)
@@ -188,6 +189,12 @@ The evaluation and label-building code can be checked locally without a GPU or t
 ```bash
 python -m pytest tests
 python tools/summarize_results.py
+```
+
+To try a trained detector on a webcam, download its weights from the Kaggle output (needs `ultralytics` and `pillow`; press `q` to quit):
+
+```bash
+python demo/live.py last.pt
 ```
 
 ## References
