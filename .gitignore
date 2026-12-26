@@ -6,6 +6,7 @@ work/
 outputs/
 runs/
 *.pt
+demo_*.png
 
 # Python / OS
 __pycache__/

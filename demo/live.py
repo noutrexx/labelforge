@@ -4,7 +4,7 @@ Kullanım:
     pip install ultralytics pillow
     python demo/live.py last.pt              # kamera
     python demo/live.py last.pt video.mp4    # video veya görüntü dosyası
-Çıkış: q. Ağırlıklar (.pt) repoda yok, Kaggle çıktısından indirilir.
+Tuşlar: q çıkış, s ekran görüntüsü. Ağırlıklar (.pt) repoda yok, Kaggle çıktısından indirilir.
 """
 import sys
 import time
@@ -23,11 +23,12 @@ TR = {"aeroplane": "uçak", "bicycle": "bisiklet", "bird": "kuş", "boat": "tekn
       "diningtable": "yemek masası", "dog": "köpek", "horse": "at", "motorbike": "motosiklet",
       "person": "insan", "pottedplant": "saksı bitkisi", "sheep": "koyun", "sofa": "kanepe",
       "train": "tren", "tvmonitor": "ekran"}
-COLORS = [(230, 60, 60), (60, 170, 240), (60, 200, 100), (240, 170, 40), (180, 90, 230)]
 FONT = ImageFont.truetype("arial.ttf", 22)   # Türkçe harfler için (OpenCV yazamıyor)
 
 # 2) KAMERAYI (veya verilen dosyayı) AÇ
 camera = cv2.VideoCapture(sys.argv[2] if len(sys.argv) > 2 else 0)
+if not camera.isOpened():
+    sys.exit("Görüntü açılamadı: kamera bağlı mı, başka program kullanıyor mu?")
 
 while True:
     ok, frame = camera.read()
@@ -49,14 +50,17 @@ while True:
     for k, box in enumerate(result.boxes, 1):                         # skoru yüksek olan önce gelir
         name = TR[result.names[int(box.cls)]]
         score = float(box.conf)
-        color = COLORS[(k - 1) % len(COLORS)]
+        color = f"hsv({int(box.cls) * 7 % 20 * 18}, 75%, 100%)"        # her sınıfın rengi sabit
         x1, y1, x2, y2 = box.xyxy[0].tolist()
         draw.rectangle((x1, y1, x2, y2), outline=color, width=3)       # kutu
         draw.text((x1 + 4, y1 + 2), str(k), font=FONT, fill=color)    # kutunun numarası
         draw.text((w + 20, 25 + 32 * k), f"{k}. {name}  %{score * 100:.0f}", font=FONT, fill=color)
 
     cv2.imshow("Labelforge canli", cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR))
-    if cv2.waitKey(1) & 0xFF == ord("q"):
+    key = cv2.waitKey(1) & 0xFF
+    if key == ord("s"):                                               # ekran görüntüsü kaydet
+        img.save(time.strftime("demo_%H%M%S.png"))
+    if key == ord("q"):
         break
 
 camera.release()
